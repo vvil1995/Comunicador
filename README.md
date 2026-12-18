@@ -1,4 +1,4 @@
-# Comunicador · v0.1.1
+# Comunicador · v0.2.0
 
 Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni servidor de datos. Diseño independiente, pensado para tablet horizontal.
 
@@ -10,6 +10,16 @@ Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni 
 - El editor permite buscar en ARASAAC (requiere internet) y descargar la imagen elegida para guardarla localmente; también puedes subir una foto. No introduzcas datos privados en búsquedas de ARASAAC.
 - Exporta periódicamente la copia JSON a un lugar privado; incluye fotos y PIN. Importar sustituye los tableros. El PIN evita cambios accidentales, no cifra los datos. Borrar datos del navegador puede eliminar el comunicador; no es una sincronización entre dispositivos.
 
+## Voz masculina Piper (opcional)
+Abre **Voz** (sin PIN), descarga Davefx por Wi‑Fi (~103 MB), pulsa **Probar voz masculina** y después **Usar voz masculina**. El botón Hablar utiliza entonces el modelo neuronal Piper en un Web Worker, sin enviar frases a Internet. El control de velocidad se mantiene; el tono de los ajustes solo afecta al motor del dispositivo. Puedes volver a **Usar voz del dispositivo** en cualquier momento. Si Piper falla, se intenta la voz local del sistema y se indica el error. La elección se guarda junto con los ajustes; el modelo permanece en Cache Storage separado de los tableros. Si se borran los datos del navegador, será necesario descargarlo de nuevo y recuperar una copia de los tableros. No está garantizada una voz juvenil: escucha Davefx y comprueba si te gusta.
+
+La descarga requiere HTTPS, Service Worker, Cache Storage, WebAssembly, BigInt64Array, Web Audio y suficiente memoria/espacio. Se verifica tamaño y SHA-256 de cada recurso. El modelo y las dependencias se descargan directamente desde sus orígenes públicos con versiones fijas; no se alojan binarios ajenos en GitHub. No hay servicios de síntesis remotos ni claves.
+
+- Modelo: [rhasspy/piper-voices v1.0.0 Davefx](https://huggingface.co/rhasspy/piper-voices/blob/v1.0.0/es/es_ES/davefx/medium/MODEL_CARD), castellano de España, 22.050 Hz; el dataset está bajo CC0. El repositorio de modelos declara MIT.
+- [ONNX Runtime Web 1.18.0](https://github.com/microsoft/onnxruntime/tree/v1.18.0), MIT, Microsoft. [Licencia](https://github.com/microsoft/onnxruntime/blob/v1.18.0/LICENSE).
+- [Piper WASM 1.0.0](https://github.com/diffusionstudio/piper-wasm), paquete MIT; contiene eSpeak NG, que se rige por [GPL-3.0 o posterior](https://github.com/espeak-ng/espeak-ng). El repositorio upstream incluye instrucciones de construcción y vínculos a fuentes. Los recursos se descargan desde npm vía CDN sin modificarlos.
+- Atribución ARASAAC sin cambios.
+ 
 ## Instalar
 Activa GitHub Pages en Settings → Pages → Deploy from a branch → main / (root). Abre la URL que GitHub indique, espera a que se descargue la aplicación y usa el menú del navegador para añadirla a pantalla de inicio. Verifica una vez en modo avión. La voz depende del dispositivo y requiere una voz de español local instalada; no todos los navegadores la ofrecen.
 
@@ -20,3 +30,5 @@ Los pictogramas de ARASAAC son de Sergio Palao, propiedad del Gobierno de Aragó
 
 ## Prueba automatizada
 Ejecuta `node tests/smoke.cjs` desde la raíz. Comprueba los flujos principales con DOM, voz y almacenamiento simulados; no sustituye la prueba en tablet real.
+
+La prueba de navegador ejecuta Piper de verdad: con Playwright instalado, sirve la raíz en el puerto 8765 y ejecuta `node tests/piper-browser.cjs`. Se puede usar `CHROMIUM_PATH` y `PIPER_FIXTURES` (archivos originales con nombres del manifiesto). La prueba usa una pantalla táctil emulada, prueba la síntesis offline y vuelve al motor del dispositivo. No sustituye una prueba física en Android/iPadOS.

@@ -1,0 +1,50 @@
+{
+  "ort.js": {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.wasm.min.js",
+    "bytes": 142930,
+    "hash": "90533a3fd7006df7f897c0d63c468996da5c8e430e39964d92ebe586c4996614",
+    "type": "text/javascript"
+  },
+  "ort-wasm-simd.wasm": {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort-wasm-simd.wasm",
+    "bytes": 10595041,
+    "hash": "f533b5f21790563d7556c611c3835ac65848ee326da2689aac54ed7d9cc8c6a4",
+    "type": "application/wasm"
+  },
+  "ort-wasm.wasm": {
+    "url": "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort-wasm.wasm",
+    "bytes": 9758086,
+    "hash": "ebe7ec327f83aabc07e3b58487522481ccff10941f24182ab0428d0123652ff2",
+    "type": "application/wasm"
+  },
+  "piper_phonemize.js": {
+    "url": "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.js",
+    "bytes": 120714,
+    "hash": "fef0c2fc442d24fdef5c7c7cc37d5da2314407640fe11ab1bfe347c723dff19b",
+    "type": "text/javascript"
+  },
+  "piper_phonemize.wasm": {
+    "url": "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm",
+    "bytes": 635212,
+    "hash": "b777cd107a91d2bcc6a1ea46f2c26a662a7407394fe84589198aeaa83dd7a9d6",
+    "type": "application/wasm"
+  },
+  "piper_phonemize.data": {
+    "url": "https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data",
+    "bytes": 18077249,
+    "hash": "29f1025eb23a5b5c192cd14a6efbce4509402ff265405072ee6f7d1a09b78f8c",
+    "type": "application/octet-stream"
+  },
+  "model.onnx": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx",
+    "bytes": 63201294,
+    "hash": "6658b03b1a6c316ee4c265a9896abc1393353c2d9e1bca7d66c2c442e222a917",
+    "type": "application/octet-stream"
+  },
+  "model.json": {
+    "url": "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_ES/davefx/medium/es_ES-davefx-medium.onnx.json",
+    "bytes": 4817,
+    "hash": "0e0dda87c732f6f38771ff274a6380d9252f327dca77aa2963d5fbdf9ec54842",
+    "type": "application/json"
+  }
+}

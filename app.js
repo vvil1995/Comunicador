@@ -36,7 +36,7 @@ function voices(){
 function chooseVoice(preferred='',available=voices()){
  return available.find(v=>v.voiceURI===preferred)||available[0]||null;
 }
-function speak(items,options=data.settings,report=msg){
+function speakDevice(items,options=data.settings,report=msg){
  if(!items.length)return;
  if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){report('Este navegador no ofrece síntesis de voz.');return}
  const voice=chooseVoice(options.voice);
@@ -50,6 +50,18 @@ function speak(items,options=data.settings,report=msg){
   speechSynthesis.speak(u)
  }catch{report('No se pudo reproducir la voz. Comprueba los ajustes de audio.')}
 }
+let speechRequest=0;
+function speak(items,options=data.settings,report=msg){
+ const id=++speechRequest;
+ if(!items.length)return;
+ if(typeof PiperVoice!=='undefined')PiperVoice.stop();
+ if(options.engine!=='piper'||typeof PiperVoice==='undefined'){speakDevice(items,options,report);return}
+ window.speechSynthesis?.cancel();
+ PiperVoice.speak(items.map(t=>t.say||t.label).join(' '),options.rate,report).catch(e=>{
+  if(id!==speechRequest)return;
+  speakDevice(items,options,text=>report('Piper no disponible: '+e.message+' · '+text))
+ });
+}
 $('speak').onclick=()=>speak(phrase);
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('Pantalla completa no disponible en este dispositivo.')}};
 const dialog=$('dialog'), body=$('dialogBody');
@@ -58,6 +70,26 @@ window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(dialog.open)r
 dialog.addEventListener?.('close',()=>{refreshVoicePicker=null});
 function open(title){refreshVoicePicker=null;body.replaceChildren(el('h2','',title));if(!dialog.open)dialog.showModal();return body}
 function close(){refreshVoicePicker=null;dialog.close()}
+function voiceMode(){
+ if(!ready){msg('Espera a que se carguen los tableros.');return}
+ const p=open('Voz del comunicador'), info=el('p','notice','Comprobando voz Piper…');info.setAttribute('role','status');
+ p.append(el('p','notice','Davefx · voz masculina de España. Descarga única de unos 103 MB por Wi-Fi. Las frases se generan en este dispositivo. El tono se controla solo en las voces del sistema.'),info);
+ const install=btn('Descargar voz masculina',async()=>{
+  install.disabled=true;preview.disabled=true;use.disabled=true;
+  try{await PiperVoice.install((done,total)=>{info.textContent='Descargando voz: '+Math.round(done/total*100)+' %'});info.textContent='Voz descargada. Pulsa Probar voz antes de elegirla.';preview.disabled=use.disabled=false;install.hidden=true}
+  catch(e){info.textContent=e.message;install.disabled=false}
+ },'primary');
+ const preview=btn('Probar voz masculina',()=>{
+  window.speechSynthesis?.cancel();speechRequest++;PiperVoice.speak('Hola, ¿qué tal? Esta es mi voz. Hoy quiero hablar contigo.',data.settings.rate,text=>info.textContent=text).catch(e=>info.textContent=e.message);
+ });
+ const use=btn('Usar voz masculina',async()=>{if(!await PiperVoice.installed()){info.textContent='Descarga primero la voz.';return}data.settings.engine='piper';save();info.textContent='Voz masculina activada.';close();msg('Voz masculina Piper activada.');},'primary');
+ const system=btn('Usar voz del dispositivo',()=>{speechRequest++;PiperVoice.stop();data.settings.engine='system';save();close();msg('Voz del dispositivo activada.')});
+ preview.disabled=use.disabled=true;install.disabled=true;
+ p.append(install,preview);actions(p,system,btn('Cerrar',close),use);
+ if(!PiperVoice.supported()){info.textContent='Piper no es compatible con este navegador. Puedes seguir utilizando la voz del dispositivo.';return}
+ PiperVoice.installed().then(ok=>{install.disabled=false;install.hidden=ok;preview.disabled=use.disabled=!ok;info.textContent=ok?'Voz instalada. Motor actual: '+(data.settings.engine==='piper'?'Piper':'dispositivo'):'Descarga la voz para utilizarla sin conexión.'})
+}
+$('voiceMode').onclick=voiceMode;
 function field(parent,label,value='',type='text'){const id=uuid();const l=el('label','',label);l.htmlFor=id;const input=el('input');input.id=id;input.type=type;input.value=value;parent.append(l,input);return input}
 function select(parent,label,options,value){const id=uuid(),l=el('label','',label),s=el('select');l.htmlFor=id;s.id=id;options.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(l,s);return s}
 function actions(parent,...buttons){const row=el('div','actions');row.append(...buttons);parent.append(row)}
@@ -105,7 +137,7 @@ function settings(){const p=open('Ajustes');
  refreshVoicePicker();
  p.append(btn('Actualizar voces',()=>refreshVoicePicker?.()));
  const rate=field(p,'Velocidad (0,5–2)',data.settings.rate,'number');rate.min=.5;rate.max=2;rate.step=.1;const pitch=field(p,'Tono (0,5–2)',data.settings.pitch,'number');pitch.min=.5;pitch.max=2;pitch.step=.1;
- const cols=field(p,'Columnas del tablero (1–16)',board().cols,'number'), rows=field(p,'Filas del tablero (1–12)',board().rows,'number');const name=field(p,'Nombre del tablero',board().name);const pin=field(p,'Nuevo PIN (opcional)','','password');pin.inputMode='numeric';p.append(btn('Probar voz',()=>{const preview={...data.settings,voice:voice.value,rate:Math.max(.5,Math.min(2,Number(rate.value)||1)),pitch:Math.max(.5,Math.min(2,Number(pitch.value)||1))};speak([{say:'Hola, ¿qué tal? Esta es mi voz. Hoy quiero hablar contigo.'}],preview,text=>{voiceInfo.textContent=text})}));p.append(el('h3','','Copias de seguridad'),el('p','notice','Incluyen imágenes, tableros, ajustes y PIN. Guarda las copias en un lugar privado. No se envían a ningún servidor.'),btn('Exportar copia',exportData));const importing=field(p,'Importar copia JSON','','file');importing.accept='.json,application/json';importing.onchange=async()=>{try{const f=importing.files[0];if(!f||f.size>150e6)throw Error();const d=JSON.parse(await f.text());if(!valid(d))throw Error();if(!confirm('¿Sustituir todos los tableros por esta copia? Exporta antes la versión actual.'))return;mutation();data=d;path=['root'];phrase=[];editing=false;organizing=false;undoStack=[];close();changed()}catch{fail(p,'Copia inválida o demasiado grande. No se han modificado los tableros.')}};
+ const cols=field(p,'Columnas del tablero (1–16)',board().cols,'number'), rows=field(p,'Filas del tablero (1–12)',board().rows,'number');const name=field(p,'Nombre del tablero',board().name);const pin=field(p,'Nuevo PIN (opcional)','','password');pin.inputMode='numeric';p.append(btn('Probar voz',()=>{const preview={...data.settings,engine:'system',voice:voice.value,rate:Math.max(.5,Math.min(2,Number(rate.value)||1)),pitch:Math.max(.5,Math.min(2,Number(pitch.value)||1))};speak([{say:'Hola, ¿qué tal? Esta es mi voz. Hoy quiero hablar contigo.'}],preview,text=>{voiceInfo.textContent=text})}));p.append(el('h3','','Copias de seguridad'),el('p','notice','Incluyen imágenes, tableros, ajustes y PIN. Guarda las copias en un lugar privado. No se envían a ningún servidor.'),btn('Exportar copia',exportData));const importing=field(p,'Importar copia JSON','','file');importing.accept='.json,application/json';importing.onchange=async()=>{try{const f=importing.files[0];if(!f||f.size>150e6)throw Error();const d=JSON.parse(await f.text());if(!valid(d))throw Error();if(!confirm('¿Sustituir todos los tableros por esta copia? Exporta antes la versión actual.'))return;mutation();data=d;path=['root'];phrase=[];editing=false;organizing=false;undoStack=[];close();changed()}catch{fail(p,'Copia inválida o demasiado grande. No se han modificado los tableros.')}};
  p.append(btn('Solicitar almacenamiento persistente',async()=>{let ok=false;try{ok=await navigator.storage?.persist?.()}catch{}fail(p,ok?'Almacenamiento persistente concedido.':'El navegador no lo ha concedido. Conserva copias externas.')}),btn('Imprimir tablero',()=>{close();window.print()}));
  actions(p,btn('Cancelar',close),btn('Guardar ajustes',()=>{const c=Number(cols.value),r=Number(rows.value),v=Number(rate.value),pt=Number(pitch.value);if(!Number.isInteger(c)||c<1||c>16||!Number.isInteger(r)||r<1||r>12||!Number.isFinite(v)||v<.5||v>2||!Number.isFinite(pt)||pt<.5||pt>2||!name.value.trim()||pin.value&&!/^\d{4,12}$/.test(pin.value)){fail(p,'Revisa el tamaño, el nombre, la voz y el PIN.');return}const b=board();if(b.cells.slice(c*r).some(Boolean)){fail(p,'Hay casillas ocupadas fuera del nuevo tamaño. Muévelas antes de reducir.');return}mutation();b.cells=b.cells.slice(0,c*r);while(b.cells.length<c*r)b.cells.push(null);b.cols=c;b.rows=r;b.name=name.value.trim();if(path.length>1)for(const other of Object.values(data.boards))for(const t of other.cells)if(t?.type==='folder'&&t.target===path.at(-1))t.label=b.name;data.settings={...data.settings,voice:voice.value,rate:v,pitch:pt,pin:pin.value||data.settings.pin};close();changed()},'primary'))
 }
