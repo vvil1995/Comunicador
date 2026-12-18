@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#183c51"><title>Comunicador</title><link rel="manifest" href="manifest.webmanifest"><link rel="stylesheet" href="style.css"><link rel="icon" href="icon.png"></head>
+<body>
+<header><div class="brand"><span class="logo">◉</span> Comunicador</div><div class="tools"><button id="full" title="Pantalla completa">⛶</button><button id="settings">⚙ Ajustes</button><button id="edit">🔒 Editar</button></div></header>
+<main>
+<section class="composer" aria-label="Construir frase"><div id="phrase" aria-live="polite"></div><div class="sentence-controls"><button id="speak" class="speak">🔊 Hablar</button><button id="backspace" aria-label="Borrar último">⌫</button><button id="clear" aria-label="Borrar toda la frase">✕</button></div></section>
+<nav><button id="home">⌂ Inicio</button><button id="back">← Atrás</button><strong id="boardName"></strong><span class="spacer"></span><button id="keyboard">⌨ Escribir</button><button id="add" hidden>＋ Añadir</button><button id="organize" hidden>▦ Organizar</button></nav>
+<div id="organizer" hidden><span>Selecciona una casilla y después su destino. También puedes arrastrar.</span><button id="undo">Deshacer</button><button id="done">Terminar</button></div>
+<section id="grid" aria-label="Tablero"></section>
+<div id="status" role="status"></div>
+</main><footer>Uso personal y educativo · Pictogramas ARASAAC: Sergio Palao, Gobierno de Aragón, <a href="https://arasaac.org/" target="_blank" rel="noopener">ARASAAC</a> · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es" target="_blank" rel="noopener">CC BY-NC-SA</a></footer>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<script src="pictos.js"></script><script src="starter.js"></script><script src="app.js"></script></body></html>
