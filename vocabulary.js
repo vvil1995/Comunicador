@@ -1,5 +1,7 @@
 // Initial library, in Spanish. Existing personal boards are never rewritten.
 const VOCABULARY={
+ emociones:{name:'Emocionario',icon:'😊',color:'description',words:'Contento|Triste|Enfadado|Asustado|Cansado|Tranquilo|Nervioso|Aburrido|Emocionado|Confundido|Frustrado|Sorprendido|Preocupado|Avergonzado|Orgulloso|Celoso|Decepcionado|Satisfecho|Enamorado|Solo|Agobiado|Inseguro|Seguro|Relajado|Molesto|Ansioso|Feliz|Cariño|Alegría|Miedo|Vergüenza|Asco|Dolor|Llorar|Reír|Sonreír|Necesito un descanso'},
+ acciones:{name:'Acciones básicas',icon:'🚶',color:'verb',words:'Comer|Beber|Dormir|Despertarse|Levantarse|Sentarse|Ir|Venir|Caminar|Correr|Saltar|Parar|Esperar|Entrar|Salir|Subir|Bajar|Abrir|Cerrar|Dar|Coger|Soltar|Poner|Quitar|Buscar|Encontrar|Mirar|Ver|Escuchar|Hablar|Preguntar|Responder|Leer|Escribir|Dibujar|Pintar|Jugar|Cantar|Bailar|Reír|Llorar|Abrazar|Besar|Lavar|Ducharse|Vestirse|Desvestirse|Hacer pis|Hacer caca|Cepillarse los dientes|Ayudar|Pedir|Elegir|Comprar|Compartir|Recoger|Limpiar|Empujar|Tirar|Encender|Apagar|Descansar'},
  tiempo:{name:'Tiempo',icon:'📅',groups:['meses','dias','estaciones'],words:'Hoy|Ayer|Mañana|Ahora|Después|Antes|Esperar|Por la mañana|Tarde|Noche|Semana|Mes|Año|Hora|Minuto|A tiempo|Temprano|Llegar tarde|Sol|Lluvia|Nieve|Viento|Nublado|Frío|Calor'},
  meses:{name:'Meses',icon:'📅',words:'Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre'},
  dias:{name:'Días',icon:'🗓️',words:'Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo|Fin de semana|Día laborable|Festivo'},

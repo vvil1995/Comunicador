@@ -22,6 +22,10 @@ const assert=require('node:assert/strict');
   assert.equal(await tile('Mariposa').locator('img').evaluate(i=>i.complete&&i.naturalWidth>0),true);
   await page.locator('#back').click();await folder('Arácnidos').click();await check('Arácnidos');
   await page.locator('#home').click();await folder('Comida').click();await folder('Verduras').click();await check('Verduras');await tile('Tomate').click();
+  await page.locator('#home').click();await folder('Emocionario').click();await check('Emocionario');await tile('Contento').click();
+  assert.equal(await tile('Contento').locator('img').evaluate(i=>i.complete&&i.naturalWidth>0),true);
+  await page.locator('#home').click();await folder('Acciones básicas').click();await check('Acciones básicas');await tile('Saltar').click();
+  assert.equal(await tile('Saltar').locator('img').evaluate(i=>i.complete&&i.naturalWidth>0),true);
   await page.locator('#home').click();await folder('Personas').click();await folder('Colegio').click();await check('Colegio');
   assert.equal(await page.evaluate(async()=>await (await fetch('./piper-assets/test')).text()),'retained');
   // Saved legacy customization must survive, then the separate library is editable and persists offline.

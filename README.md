@@ -1,4 +1,4 @@
-# Comunicador · v0.3.0
+# Comunicador · v0.4.0
 
 Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni servidor de datos. Diseño independiente, pensado para tablet horizontal.
 
@@ -9,6 +9,9 @@ Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni 
 - Ajustes: configura cuadrícula, voz, velocidad, tono, PIN, impresión y copias. La voz automática prioriza voces locales de español cuyos nombres sugieren un timbre masculino juvenil, después masculino y finalmente otras voces locales. El navegador no proporciona edad ni género fiables. Usa «Probar voz» antes de guardar y «Actualizar voces» si acabas de instalar otra voz. Se conserva la selección explícita y se usa una alternativa local si no está disponible.
 - El editor permite buscar en ARASAAC (requiere internet) y descargar la imagen elegida para guardarla localmente; también puedes subir una foto. No introduzcas datos privados en búsquedas de ARASAAC.
 - Exporta periódicamente la copia JSON a un lugar privado; incluye fotos y PIN. Importar sustituye los tableros. El PIN evita cambios accidentales, no cifra los datos. Borrar datos del navegador puede eliminar el comunicador; no es una sincronización entre dispositivos.
+
+## Novedades 0.4
+Emocionario y Acciones básicas son dos carpetas de acceso directo. Se añaden al final del tablero inicial de catálogo en casillas vacías; si no caben, aparece el acceso «Emociones y acciones» a un tablero independiente. No se desplaza ni se elimina ninguna casilla existente, ni se cambian tamaños o ajustes. En nuevas instalaciones están disponibles directamente.
 
 ## Vocabulario inicial 0.3
 Básicos mantiene las casillas de comunicación habituales; las carpetas nuevas incluyen Tiempo (meses, días, estaciones), Personas (colegio, centro, sin nombres ni datos privados), Comida (verduras, dulces, fruta, carne, pescado y marisco, cereales, lácteos), Bebidas, Animales (mamíferos, aves, reptiles, anfibios, peces, invertebrados con subcategorías), Oficios, Herramientas y Cocina (verbos, utensilios). Más carpetas conserva las demás categorías anteriores. Todas las cuadrículas iniciales son 11×6.

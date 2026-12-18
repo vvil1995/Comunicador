@@ -56,9 +56,9 @@ function starter(){
  }
  d.boards['v03-mas']={name:'Más carpetas',cols:11,rows:6,cells:[...extras,...Array(66-extras.length).fill(null)]};
  const basic=root.cells.filter(t=>t?.type==='word');
- const contents=[...basic,...VOCAB_ROOT.map(folder),make('Más carpetas','📂',COLORS.folder,'folder','v03-mas')];
+ const contents=[...basic,...VOCAB_ROOT.map(folder),make('Más carpetas','📂',COLORS.folder,'folder','v03-mas'),folder('emociones'),folder('acciones')];
  root.name='Básicos';root.cells=[...contents,...Array(66-contents.length).fill(null)];
- d.catalogRoot='root';return d
+ d.catalogRoot='root';d.catalogRevision=4;return d
 }
 // Existing users receive a separate editable library, and never lose their
 // existing board IDs, cells, sizes, settings or voice selection.
@@ -72,11 +72,34 @@ function addCatalogue(d){
   const cells=b.cells.map(t=>t?.type==='folder'?{...t,target:prefix+t.target}:t);
   d.boards[prefix+id]={...b,cells}
  }
- d.catalogRoot=prefix+'root';return d.catalogRoot
+ d.catalogRoot=prefix+'root';d.catalogRevision=4;return d.catalogRoot
 }
 function upgradePristine(d){
  // A saved voice/PIN alone does not count as a customized board.
  // Compare all fields, including deletions, positions and images.
  if(hasCatalogue(d)||JSON.stringify(d.boards)!==JSON.stringify(legacyStarter().boards))return d;
  const fresh=starter();return {...d,boards:fresh.boards,catalogRoot:fresh.catalogRoot}
+}
+
+// Add the two 0.4 boards without displacing any existing tile or resizing a board.
+// Full personal layouts get a separate entry point rather than losing a tile.
+function upgradeCatalogue(d){
+ if(!hasCatalogue(d)||d.catalogRevision>=4)return d;
+ const fresh=starter(),root=fresh.boards.root,target=d.boards[d.catalogRoot];
+ const tiles=root.cells.filter(t=>t?.type==='folder'&&['v03-emociones','v03-acciones'].includes(t.target))
+  .filter(t=>!target.cells.some(old=>old?.type==='folder'&&old.label===t.label));
+ const free=target.cells.reduce((a,t,i)=>(t===null&&a.push(i),a),[]);
+ const newTiles=tiles.map(t=>{
+  let id='v04-'+t.target.slice(4),n=1;
+  while(Object.hasOwn(d.boards,id))id='v04-'+t.target.slice(4)+'-'+(++n);
+  d.boards[id]=fresh.boards[t.target];return {...t,target:id};
+ });
+ if(free.length>=newTiles.length)newTiles.forEach((t,i)=>target.cells[free[i]]=t);
+ else{
+  let id='v04-extra',n=1;
+  while(Object.hasOwn(d.boards,id))id='v04-extra-'+(++n);
+  d.boards[id]={name:'Emociones y acciones',cols:11,rows:6,cells:[...newTiles,...Array(66-newTiles.length).fill(null)]};
+  d.catalogExtra=id;
+ }
+ d.catalogRevision=4;return d
 }
