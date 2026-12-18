@@ -16,7 +16,7 @@ const starterGroups={
  'Números':'0️⃣ Cero|1️⃣ Uno|2️⃣ Dos|3️⃣ Tres|4️⃣ Cuatro|5️⃣ Cinco|6️⃣ Seis|7️⃣ Siete|8️⃣ Ocho|9️⃣ Nueve|🔟 Diez',
  'Conversación':'👋 Hola|👋 Adiós|🙏 Gracias|🙏 Por favor|🤝 Perdón|💬 Quiero hablar|😂 Qué gracioso|🤔 No entiendo|🔁 Otra vez|👂 Escúchame|🗣️ Es mi turno|🛑 Déjame tranquilo|🆘 Ayúdame|💬 Tengo algo que contar'
 };
-function starter(){
+function legacyStarter(){
  const boards={root:{name:'Inicio',cols:11,rows:6,cells:Array(66).fill(null)}};
  const core=[
  ['🙋 Yo|🫵 Tú|🧑 Él|👩 Ella|👥 Nosotros|👥 Ellos','person'],
@@ -31,4 +31,52 @@ function starter(){
  Object.entries(starterGroups).forEach(([name,words],n)=>{let id='group'+n;let cells=parse(words,'noun');boards[id]={name,cols:11,rows:6,cells:[...cells,...Array(66-cells.length).fill(null)]};boards.root.cells[i++]={type:'folder',label:name,say:name,symbol:icons[n],color:COLORS.folder,target:id}});
  for(const b of Object.values(boards))for(const t of b.cells){if(t?.type==='word'&&PICTOS[t.label]){t.image=PICTOS[t.label].image;t.arasaac=PICTOS[t.label].id}}
  return {version:1,boards,settings:{pin:'',voice:'',rate:1,pitch:1}};
+}
+
+// Use the original basic word positions. Keep unrelated original categories
+// available in Más carpetas rather than deleting them.
+function starter(){
+ const d=legacyStarter(),root=d.boards.root;
+ const oldFolders=root.cells.filter(t=>t?.type==='folder');
+ const extras=oldFolders.filter(t=>!['Personas','Comida','Bebidas','Animales','Tiempo'].includes(t.label));
+ for(const t of oldFolders)if(!extras.includes(t))delete d.boards[t.target];
+ const make=(label,symbol,color,type='word',target)=>{
+  const t={type,label,say:label,symbol,color};
+  if(target)t.target=target;
+  const pic=VOCAB_PICTOS[label]||PICTOS[label];
+  if(pic){t.image=pic.image;t.arasaac=pic.id}
+  return t
+ };
+ const folder=(key)=>make(VOCABULARY[key].name,VOCABULARY[key].icon,COLORS.folder,'folder','v03-'+key);
+ for(const [key,v] of Object.entries(VOCABULARY)){
+  const words=[...new Set(v.words.split('|'))];
+  const cells=[...(v.groups||[]).map(folder),...words.map(w=>make(w,'◻',COLORS[v.color||'noun']))];
+  if(cells.length>66)throw Error('Demasiadas casillas: '+v.name);
+  d.boards['v03-'+key]={name:v.name,cols:11,rows:6,cells:[...cells,...Array(66-cells.length).fill(null)]};
+ }
+ d.boards['v03-mas']={name:'Más carpetas',cols:11,rows:6,cells:[...extras,...Array(66-extras.length).fill(null)]};
+ const basic=root.cells.filter(t=>t?.type==='word');
+ const contents=[...basic,...VOCAB_ROOT.map(folder),make('Más carpetas','📂',COLORS.folder,'folder','v03-mas')];
+ root.name='Básicos';root.cells=[...contents,...Array(66-contents.length).fill(null)];
+ d.catalogRoot='root';return d
+}
+// Existing users receive a separate editable library, and never lose their
+// existing board IDs, cells, sizes, settings or voice selection.
+function hasCatalogue(d){return typeof d.catalogRoot==='string'&&Object.hasOwn(d.boards,d.catalogRoot)}
+function addCatalogue(d){
+ if(hasCatalogue(d))return d.catalogRoot;
+ const fresh=starter(),ids=Object.keys(fresh.boards);
+ let prefix='library-v03-',n=1;
+ while(ids.some(id=>Object.hasOwn(d.boards,prefix+id)))prefix='library-v03-'+(++n)+'-';
+ for(const [id,b] of Object.entries(fresh.boards)){
+  const cells=b.cells.map(t=>t?.type==='folder'?{...t,target:prefix+t.target}:t);
+  d.boards[prefix+id]={...b,cells}
+ }
+ d.catalogRoot=prefix+'root';return d.catalogRoot
+}
+function upgradePristine(d){
+ // A saved voice/PIN alone does not count as a customized board.
+ // Compare all fields, including deletions, positions and images.
+ if(hasCatalogue(d)||JSON.stringify(d.boards)!==JSON.stringify(legacyStarter().boards))return d;
+ const fresh=starter();return {...d,boards:fresh.boards,catalogRoot:fresh.catalogRoot}
 }

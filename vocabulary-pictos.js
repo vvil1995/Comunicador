@@ -1,0 +1,1 @@
+const VOCAB_PICTOS={};
