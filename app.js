@@ -19,13 +19,45 @@ function tap(i){const t=board().cells[i];if(organizing){if(selected<0){if(t){sel
 function swap(a,b){if(a!==b){mutation();const c=board().cells;[c[a],c[b]]=[c[b],c[a]];selected=-1;changed()}else{selected=-1;render()}}
 function navigate(p){path=p;selected=-1;render()}
 $('home').onclick=()=>navigate(['root']);$('back').onclick=()=>navigate(path.slice(0,-1));$('backspace').onclick=()=>{phrase.pop();renderPhrase()};$('clear').onclick=()=>{phrase=[];renderPhrase()};
-function voices(){return window.speechSynthesis?.getVoices().filter(v=>v.lang.toLowerCase().startsWith('es')&&v.localService)||[]}
-function speak(items){if(!items.length)return;if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){msg('Este navegador no ofrece síntesis de voz.');return}const available=voices();const voice=available.find(v=>v.voiceURI===data.settings.voice)||available.find(v=>v.lang==='es-ES')||available[0];if(!voice){msg('Instala una voz local en español en los ajustes del dispositivo.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(items.map(t=>t.say||t.label).join(' '));u.lang=voice.lang;u.voice=voice;u.rate=data.settings.rate;u.pitch=data.settings.pitch;u.onerror=()=>msg('No se pudo reproducir la voz. Comprueba los ajustes de audio.');speechSynthesis.speak(u)}
+// The browser does not expose a voice's age or gender. Rank by explicit labels
+// and recognizable names, but always let the user hear and choose the voice.
+function voiceHint(v){
+ const name=(v.name+' '+v.voiceURI).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const female=/\b(female|femenina|femenino|mujer|woman|girl|nina)\b/.test(name);
+ const male=!female&&/\b(male|masculina|masculino|hombre|man|boy|nino|chico|jorge|diego|juan|pablo|carlos|miguel|alvaro|raul|javier|antonio|andres|enrique|sergio|rodrigo|mateo|dario|alberto|eduardo|alejandro|gonzalo|felipe|luis|pedro|jose|manuel|jorge)\b/.test(name);
+ const young=male&&/\b(young|youth|juvenil|joven|teen|boy|nino|chico)\b/.test(name);
+ return {male,young};
+}
+function voices(){
+ const list=window.speechSynthesis?.getVoices?.()||[];
+ return list.filter(v=>/^es(?:[-_]|$)/i.test(v.lang)&&v.localService===true)
+ .sort((a,b)=>{const score=v=>{const h=voiceHint(v);return (h.young?100:h.male?50:0)+(/^es[-_]ES$/i.test(v.lang)?10:0)+(v.default?1:0)};return score(b)-score(a)||a.name.localeCompare(b.name)});
+}
+function chooseVoice(preferred='',available=voices()){
+ return available.find(v=>v.voiceURI===preferred)||available[0]||null;
+}
+function speak(items,options=data.settings,report=msg){
+ if(!items.length)return;
+ if(!window.speechSynthesis||!window.SpeechSynthesisUtterance){report('Este navegador no ofrece síntesis de voz.');return}
+ const voice=chooseVoice(options.voice);
+ if(!voice){report('Instala o activa una voz local en español en los ajustes de texto a voz del dispositivo.');return}
+ try{
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(items.map(t=>t.say||t.label).join(' '));
+  u.lang=voice.lang;u.voice=voice;u.rate=options.rate;u.pitch=options.pitch;
+  u.onerror=e=>{if(e.error!=='canceled'&&e.error!=='interrupted')report('No se pudo reproducir la voz. Comprueba los ajustes de audio.')};
+  report('Voz: '+voice.name+' ('+voice.lang+').');
+  speechSynthesis.speak(u)
+ }catch{report('No se pudo reproducir la voz. Comprueba los ajustes de audio.')}
+}
 $('speak').onclick=()=>speak(phrase);
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{msg('Pantalla completa no disponible en este dispositivo.')}};
 const dialog=$('dialog'), body=$('dialogBody');
-function open(title){body.replaceChildren(el('h2','',title));if(!dialog.open)dialog.showModal();return body}
-function close(){dialog.close()}
+let refreshVoicePicker=null;
+window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{if(dialog.open)refreshVoicePicker?.()});
+dialog.addEventListener?.('close',()=>{refreshVoicePicker=null});
+function open(title){refreshVoicePicker=null;body.replaceChildren(el('h2','',title));if(!dialog.open)dialog.showModal();return body}
+function close(){refreshVoicePicker=null;dialog.close()}
 function field(parent,label,value='',type='text'){const id=uuid();const l=el('label','',label);l.htmlFor=id;const input=el('input');input.id=id;input.type=type;input.value=value;parent.append(l,input);return input}
 function select(parent,label,options,value){const id=uuid(),l=el('label','',label),s=el('select');l.htmlFor=id;s.id=id;options.forEach(([v,t])=>{const o=el('option','',t);o.value=v;s.append(o)});s.value=value;parent.append(l,s);return s}
 function actions(parent,...buttons){const row=el('div','actions');row.append(...buttons);parent.append(row)}
@@ -50,8 +82,30 @@ function moveTile(index){const source=board(),t=source.cells[index];if(!t)return
 function reaches(from,to,seen=new Set()){if(from===to)return true;if(seen.has(from))return false;seen.add(from);return !!data.boards[from]?.cells.some(t=>t?.type==='folder'&&reaches(t.target,to,seen))}
 function valid(d){if(!d||d.version!==1||!d.boards||!d.boards.root||!d.settings||typeof d.settings.pin!=='string'||(d.settings.pin&&!/^\d{4,12}$/.test(d.settings.pin))||typeof d.settings.voice!=='string'||!Number.isFinite(d.settings.rate)||d.settings.rate<.5||d.settings.rate>2||!Number.isFinite(d.settings.pitch)||d.settings.pitch<.5||d.settings.pitch>2)return false;const ids=Object.keys(d.boards);if(ids.length>1000||ids.some(id=>!(/^[a-zA-Z0-9._-]+$/.test(id))||['__proto__','constructor','prototype'].includes(id)))return false;for(const b of Object.values(d.boards)){if(!b||typeof b.name!=='string'||!Number.isInteger(b.cols)||!Number.isInteger(b.rows)||b.cols<1||b.cols>16||b.rows<1||b.rows>12||!Array.isArray(b.cells)||b.cells.length!==b.cols*b.rows)return false;for(const t of b.cells){if(t===null)continue;if(!t||!['word','folder'].includes(t.type)||typeof t.label!=='string'||typeof t.say!=='string'||typeof t.symbol!=='string'||!/^#[a-fA-F0-9]{6}$/.test(t.color)||t.image!==undefined&&(typeof t.image!=='string'||!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(t.image))||t.type==='folder'&&!Object.hasOwn(d.boards,t.target))return false}}const visit=(id,stack=new Set(),done=new Set())=>{if(stack.has(id))return false;if(done.has(id))return true;stack.add(id);for(const t of d.boards[id].cells){if(t?.type==='folder'&&!visit(t.target,stack,done))return false}stack.delete(id);done.add(id);return true};const done=new Set();return ids.every(id=>visit(id,new Set(),done))}
 function exportData(){const blob=new Blob([JSON.stringify(data)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=el('a');a.href=url;a.download='comunicador-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-function settings(){const p=open('Ajustes');const voice=select(p,'Voz española local',[['','Automática (español)'],...voices().map(v=>[v.voiceURI,v.name+' · '+v.lang])],data.settings.voice);if(!voices().length)p.append(el('p','notice','No se detecta una voz local española. Instálala en el dispositivo y vuelve a abrir la aplicación.'));const rate=field(p,'Velocidad (0,5–2)',data.settings.rate,'number');rate.min=.5;rate.max=2;rate.step=.1;const pitch=field(p,'Tono (0,5–2)',data.settings.pitch,'number');pitch.min=.5;pitch.max=2;pitch.step=.1;
- const cols=field(p,'Columnas del tablero (1–16)',board().cols,'number'), rows=field(p,'Filas del tablero (1–12)',board().rows,'number');const name=field(p,'Nombre del tablero',board().name);const pin=field(p,'Nuevo PIN (opcional)','','password');pin.inputMode='numeric';p.append(btn('Probar voz',()=>{const previous=data.settings;data.settings={...previous,voice:voice.value,rate:Math.max(.5,Math.min(2,Number(rate.value)||1)),pitch:Math.max(.5,Math.min(2,Number(pitch.value)||1))};speak([{say:'Hola, esta es mi voz.'}]);data.settings=previous}));p.append(el('h3','','Copias de seguridad'),el('p','notice','Incluyen imágenes, tableros, ajustes y PIN. Guarda las copias en un lugar privado. No se envían a ningún servidor.'),btn('Exportar copia',exportData));const importing=field(p,'Importar copia JSON','','file');importing.accept='.json,application/json';importing.onchange=async()=>{try{const f=importing.files[0];if(!f||f.size>150e6)throw Error();const d=JSON.parse(await f.text());if(!valid(d))throw Error();if(!confirm('¿Sustituir todos los tableros por esta copia? Exporta antes la versión actual.'))return;mutation();data=d;path=['root'];phrase=[];editing=false;organizing=false;undoStack=[];close();changed()}catch{fail(p,'Copia inválida o demasiado grande. No se han modificado los tableros.')}};
+function settings(){const p=open('Ajustes');
+ const voice=select(p,'Voz española local',[],'');
+ const voiceInfo=el('p','notice');voiceInfo.setAttribute('role','status');p.append(voiceInfo);
+ let wantedVoice=data.settings.voice;
+ const describeVoice=()=>{
+  const list=voices(),chosen=chooseVoice(wantedVoice,list);
+  if(!chosen){voiceInfo.textContent='No hay voces locales en español disponibles todavía. Instala una en los ajustes de texto a voz del dispositivo. Las voces en línea no se utilizan.';return}
+  const hint=voiceHint(chosen);
+  const missing=wantedVoice&&!list.some(v=>v.voiceURI===wantedVoice);
+  voiceInfo.textContent=(missing?'La voz guardada no está disponible. Alternativa local: ':wantedVoice?'Seleccionada: ':'Automática: ')+chosen.name+' ('+chosen.lang+'). '+(!wantedVoice&&!hint.male?'No se ha identificado una voz masculina por su nombre. ':'')+'Prueba el sonido para comprobar el timbre y la edad aparente.';
+ };
+ refreshVoicePicker=()=>{
+  const list=voices();
+  voice.replaceChildren();
+  const entries=[['','Automática (prioridad masculina juvenil)'],...list.map(v=>[v.voiceURI,v.name+' · '+v.lang+(voiceHint(v).young?' · posible juvenil':voiceHint(v).male?' · posible masculina':'')])];
+  if(wantedVoice&&!entries.some(([id])=>id===wantedVoice))entries.push([wantedVoice,'Voz guardada (no disponible ahora)']);
+  entries.forEach(([id,label])=>{const o=el('option','',label);o.value=id;voice.append(o)});
+  voice.value=wantedVoice;describeVoice();
+ };
+ voice.onchange=()=>{wantedVoice=voice.value;describeVoice()};
+ refreshVoicePicker();
+ p.append(btn('Actualizar voces',()=>refreshVoicePicker?.()));
+ const rate=field(p,'Velocidad (0,5–2)',data.settings.rate,'number');rate.min=.5;rate.max=2;rate.step=.1;const pitch=field(p,'Tono (0,5–2)',data.settings.pitch,'number');pitch.min=.5;pitch.max=2;pitch.step=.1;
+ const cols=field(p,'Columnas del tablero (1–16)',board().cols,'number'), rows=field(p,'Filas del tablero (1–12)',board().rows,'number');const name=field(p,'Nombre del tablero',board().name);const pin=field(p,'Nuevo PIN (opcional)','','password');pin.inputMode='numeric';p.append(btn('Probar voz',()=>{const preview={...data.settings,voice:voice.value,rate:Math.max(.5,Math.min(2,Number(rate.value)||1)),pitch:Math.max(.5,Math.min(2,Number(pitch.value)||1))};speak([{say:'Hola, ¿qué tal? Esta es mi voz. Hoy quiero hablar contigo.'}],preview,text=>{voiceInfo.textContent=text})}));p.append(el('h3','','Copias de seguridad'),el('p','notice','Incluyen imágenes, tableros, ajustes y PIN. Guarda las copias en un lugar privado. No se envían a ningún servidor.'),btn('Exportar copia',exportData));const importing=field(p,'Importar copia JSON','','file');importing.accept='.json,application/json';importing.onchange=async()=>{try{const f=importing.files[0];if(!f||f.size>150e6)throw Error();const d=JSON.parse(await f.text());if(!valid(d))throw Error();if(!confirm('¿Sustituir todos los tableros por esta copia? Exporta antes la versión actual.'))return;mutation();data=d;path=['root'];phrase=[];editing=false;organizing=false;undoStack=[];close();changed()}catch{fail(p,'Copia inválida o demasiado grande. No se han modificado los tableros.')}};
  p.append(btn('Solicitar almacenamiento persistente',async()=>{let ok=false;try{ok=await navigator.storage?.persist?.()}catch{}fail(p,ok?'Almacenamiento persistente concedido.':'El navegador no lo ha concedido. Conserva copias externas.')}),btn('Imprimir tablero',()=>{close();window.print()}));
  actions(p,btn('Cancelar',close),btn('Guardar ajustes',()=>{const c=Number(cols.value),r=Number(rows.value),v=Number(rate.value),pt=Number(pitch.value);if(!Number.isInteger(c)||c<1||c>16||!Number.isInteger(r)||r<1||r>12||!Number.isFinite(v)||v<.5||v>2||!Number.isFinite(pt)||pt<.5||pt>2||!name.value.trim()||pin.value&&!/^\d{4,12}$/.test(pin.value)){fail(p,'Revisa el tamaño, el nombre, la voz y el PIN.');return}const b=board();if(b.cells.slice(c*r).some(Boolean)){fail(p,'Hay casillas ocupadas fuera del nuevo tamaño. Muévelas antes de reducir.');return}mutation();b.cells=b.cells.slice(0,c*r);while(b.cells.length<c*r)b.cells.push(null);b.cols=c;b.rows=r;b.name=name.value.trim();if(path.length>1)for(const other of Object.values(data.boards))for(const t of other.cells)if(t?.type==='folder'&&t.target===path.at(-1))t.label=b.name;data.settings={...data.settings,voice:voice.value,rate:v,pitch:pt,pin:pin.value||data.settings.pin};close();changed()},'primary'))
 }

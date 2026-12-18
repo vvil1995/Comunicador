@@ -1,4 +1,4 @@
-# Comunicador · v0.1
+# Comunicador · v0.1.1
 
 Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni servidor de datos. Diseño independiente, pensado para tablet horizontal.
 
@@ -6,7 +6,7 @@ Comunicador aumentativo y alternativo en castellano, sin cuentas, publicidad ni 
 - Pulsa palabras para formar una frase. Las carpetas abren tableros; Inicio y Atrás mantienen la frase.
 - Hablar usa una voz **local** de castellano instalada en el sistema (ajustes de voz del dispositivo); no se envían frases a servicios remotos. Borra un elemento o la frase.
 - Editar: crea tu PIN local la primera vez. Pulsa una casilla para editarla; en Organizar intercambia posiciones por toque o arrastre. Las carpetas se pueden abrir también desde el editor. Añadir amplía una fila si es necesario.
-- Ajustes: configura cuadrícula, voz, velocidad, tono, PIN, impresión y copias.
+- Ajustes: configura cuadrícula, voz, velocidad, tono, PIN, impresión y copias. La voz automática prioriza voces locales de español cuyos nombres sugieren un timbre masculino juvenil, después masculino y finalmente otras voces locales. El navegador no proporciona edad ni género fiables. Usa «Probar voz» antes de guardar y «Actualizar voces» si acabas de instalar otra voz. Se conserva la selección explícita y se usa una alternativa local si no está disponible.
 - El editor permite buscar en ARASAAC (requiere internet) y descargar la imagen elegida para guardarla localmente; también puedes subir una foto. No introduzcas datos privados en búsquedas de ARASAAC.
 - Exporta periódicamente la copia JSON a un lugar privado; incluye fotos y PIN. Importar sustituye los tableros. El PIN evita cambios accidentales, no cifra los datos. Borrar datos del navegador puede eliminar el comunicador; no es una sincronización entre dispositivos.
 
